@@ -57,10 +57,10 @@ Also known as **shortcut keys** - easily trigger an action (such as launching a 
 > | Option            | Description                                                                                                                                          |
 > | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 > | `default_browser` | Launch the default browser or cycle through its windows                                                                                              |
-> | `all_browsers`    | Launch default browser of cycle through all active browser windows (includes: firefox, duckduckgo, chrome, arc, brave, msedge, opera, iexplore, zen) |
+> | `all_browsers`    | Launch default browser or cycle through all active browser windows (includes: firefox, duckduckgo, chrome, arc, brave, msedge, opera, iexplore, zen) |
 > | `browser_tabs`    | Launch the default browser or cycle through active browser tabs                                                                                      |
 > | `switch_window`   | Switch between two most recent active windows (sends Alt + Tab)                                                                                      |
-> | `switch_tabs`     | Switch between two most recent active tab in a active window (sends Ctrl + Tab)                                                                      |
+> | `switch_tabs`     | Switch between two most recent active tab in an active window (sends Ctrl + Tab)                                                                    |
 >
 > 🔍 See screenshot of example configuration [here](https://raw.githubusercontent.com/arlbibek/windows-ahk/master/assets/config_example.png).
 
