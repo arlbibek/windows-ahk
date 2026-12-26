@@ -41,5 +41,18 @@ Source: "..\version.txt"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startupshortcut
 
+; Older builds' tray menu created "<exe name>.lnk"; drop those so upgrades don't leave duplicates (#21).
+[InstallDelete]
+Type: files; Name: "{userstartup}\{#AppExeName}.lnk"; Tasks: startupshortcut
+Type: files; Name: "{userprograms}\{#AppExeName}.lnk"
+
+; The tray menu can create these after install, so the uninstall log may not list them.
+[UninstallDelete]
+Type: files; Name: "{userstartup}\{#AppName}.lnk"
+Type: files; Name: "{userstartup}\{#AppExeName}.lnk"
+Type: files; Name: "{userprograms}\{#AppName}\{#AppName}.lnk"
+Type: files; Name: "{userprograms}\{#AppExeName}.lnk"
+Type: dirifempty; Name: "{userprograms}\{#AppName}"
+
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent

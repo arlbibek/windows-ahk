@@ -44,8 +44,13 @@ global videos := user_dir "Videos\"
 global c_drive := "C:\"
 
 ; Script shortcut paths
-global startup_shortcut := A_Startup "\" A_ScriptName ".lnk"
-global start_menu_shortcut := A_StartMenu "\Programs\" A_ScriptName ".lnk"
+; Use the same names the installer creates (installer/windows-ahk.iss) so the tray menu and the
+; installer manage one shortcut, not two (#21). Element 1 is the shortcut the tray creates; every
+; element counts as "enabled" and is removed on disable. Older builds named it "<script name>.lnk".
+global app_shortcut_name := "WINDOWS-AHK.lnk"
+global start_menu_dir := A_Programs "\WINDOWS-AHK"
+global startup_shortcuts := [A_Startup "\" app_shortcut_name, A_Startup "\" A_ScriptName ".lnk"]
+global start_menu_shortcuts := [start_menu_dir "\" app_shortcut_name, A_StartMenu "\Programs\" A_ScriptName ".lnk"]
 
 ; Script configuration file paths
 global config_file := "config.ini"
