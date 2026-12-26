@@ -14,7 +14,7 @@ tray.Add()
 ; Add the "Run at startup" menu item to the tray menu
 ; Check or uncheck the menu item based on the existence of the startup shortcut
 tray.Add(txt_startup, toggle_startup_shortcut)
-if FileExist(startup_shortcut) {
+if any_file_exists(startup_shortcuts) {
     tray.check(txt_startup)
 } else {
     tray.unCheck(txt_startup)
@@ -23,7 +23,7 @@ if FileExist(startup_shortcut) {
 ; Add the "Start menu shortcut" menu item to the tray menu
 ; Check or uncheck the menu item based on the existence of the Start Menu shortcut
 tray.Add(txt_start_menu, toggle_start_menu_shortcut)
-if FileExist(start_menu_shortcut) {
+if any_file_exists(start_menu_shortcuts) {
     tray.check(txt_start_menu)
 } else {
     tray.unCheck(txt_start_menu)

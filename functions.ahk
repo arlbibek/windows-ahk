@@ -11,62 +11,56 @@ visit_author_website(*) {
 }
 
 toggle_startup_shortcut(*) {
-    ; Function: toggleStartupShortcut
-    ; Description: Toggles the script's startup shortcut in the Windows Startup folder.
-
-    ; Check if the startup shortcut already exists
-    if FileExist(startup_shortcut) {
-        ; If it exists, delete the shortcut
-        FileDelete(startup_shortcut)
-
-        ; Display a TrayTip indicating the result
-        if not FileExist(startup_shortcut) {
-            tray.unCheck(txt_startup)
-            TrayTip("Startup shortcut removed", "This script won't start automatically", "Iconi")
-        } else {
-            TrayTip("Startup shortcut removal failed", "Something went wrong", "Iconx")
-        }
-    } else {
-        ; If it doesn't exist, create the shortcut
-        FileCreateShortcut(A_ScriptFullPath, startup_shortcut)
-
-        ; Display a TrayTip indicating the result
-        if FileExist(startup_shortcut) {
-            tray.check(txt_startup)
-            TrayTip("Startup shortcut added", "This script will run at startup", "Iconi")
-        } else {
-            TrayTip("Startup shortcut creation failed", "Something went wrong", "Iconx")
-        }
-    }
-
+    ; Description: Toggles the script's shortcut in the Windows Startup folder.
+    toggle_shortcut(startup_shortcuts, txt_startup, "Startup shortcut"
+        , "This script will run at startup", "This script won't start automatically")
 }
 
 toggle_start_menu_shortcut(*) {
-    ; Function: toggleStartMenuShortcut
     ; Description: Toggles the script's Start Menu shortcut.
+    toggle_shortcut(start_menu_shortcuts, txt_start_menu, "Start menu shortcut"
+        , "The script will be shown in the Start Menu", "The script won't be shown in the Start Menu")
+    ; Remove the installer-style folder once it is empty (non-recursive, fails harmlessly if not empty)
+    if !any_file_exists(start_menu_shortcuts) && DirExist(start_menu_dir) {
+        try DirDelete(start_menu_dir)
+    }
+}
 
-    ; Check if the Start Menu shortcut already exists
-    if FileExist(start_menu_shortcut) {
-        ; If it exists, delete the shortcut
-        FileDelete(start_menu_shortcut)
+any_file_exists(paths) {
+    for path in paths {
+        if FileExist(path)
+            return true
+    }
+    return false
+}
 
-        ; Display a TrayTip indicating the result
-        if !FileExist(start_menu_shortcut) {
-            tray.unCheck(txt_start_menu)
-            TrayTip("Start menu shortcut removed", "The script won't be shown in the Start Menu", "Iconi")
+toggle_shortcut(paths, menu_text, title, added_msg, removed_msg) {
+    ; Description: If any shortcut in paths exists, removes all of them; otherwise creates paths[1].
+    if any_file_exists(paths) {
+        for path in paths {
+            if FileExist(path) {
+                try FileDelete(path)
+            }
+        }
+
+        if !any_file_exists(paths) {
+            tray.unCheck(menu_text)
+            TrayTip(title " removed", removed_msg, "Iconi")
         } else {
-            TrayTip("Start menu shortcut removal failed", "Something went wrong", "Iconx")
+            TrayTip(title " removal failed", "Something went wrong", "Iconx")
         }
     } else {
-        ; If it doesn't exist, create the shortcut
-        FileCreateShortcut(A_ScriptFullPath, start_menu_shortcut)
+        SplitPath(paths[1], , &shortcut_dir)
+        try {
+            DirCreate(shortcut_dir)
+            FileCreateShortcut(A_ScriptFullPath, paths[1])
+        }
 
-        ; Display a TrayTip indicating the result
-        if FileExist(start_menu_shortcut) {
-            tray.check(txt_start_menu)
-            TrayTip("Start Menu shortcut added", "The script will be shown in the Start Menu", "Iconi")
+        if FileExist(paths[1]) {
+            tray.check(menu_text)
+            TrayTip(title " added", added_msg, "Iconi")
         } else {
-            TrayTip("Start menu shortcut creation failed", "Something went wrong", "Iconx")
+            TrayTip(title " creation failed", "Something went wrong", "Iconx")
         }
     }
 }
