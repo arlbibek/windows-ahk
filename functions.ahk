@@ -470,26 +470,65 @@ toggle_suspend_hotkey(*) {
 get_default_browser() {
     ; Function: get_default_browser
     ; Description: Returns the path of the user's default browser's executable (e.g., C:\Program Files\Google\Chrome\Application\chrome.exe).
-    ; Returns: (string) The path of the default browser executable.
+    ; Returns: (string) The path of the default browser executable, or "" if it can't be resolved.
+    ;
+    ; The default browser is the https/http handler. The old lookup read the .html file association's
+    ; legacy UserChoice key, which can differ from the browser setting or be stale on Windows 11 builds
+    ; that store the current choice in UserChoiceLatest, so it could return Edge.
 
-    ; Retrieve the ProgID associated with the default browser for HTML files
-    browserProgID := RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.html\UserChoice", "ProgID")
-
-    ; Retrieve the executable command associated with the ProgID
-    browserFullCommand := RegRead("HKCR\" . browserProgID . "\shell\open\command")
-
-    ; Define the regular expression pattern to match the path within double quotes
-    pattern := '"(.*\.exe)"'
-
-    ; Use RegExMatch to extract the path
-    if RegExMatch(browserFullCommand, pattern, &pathMatch) {
-        ; The extracted path will be in pathMatch[1]
-        defaultBrowserPath := pathMatch[1]
-        return defaultBrowserPath
-    } else {
-        ; Return an empty string if no match is found
-        return ""
+    ; 1. Ask the shell, which resolves associations the same way Windows does when opening a link.
+    ASSOCF_INIT_IGNOREUNKNOWN := 0x400, ASSOCF_IS_PROTOCOL := 0x1000
+    for protocol in ["https", "http"] {
+        path := assoc_query_executable(protocol, ASSOCF_IS_PROTOCOL | ASSOCF_INIT_IGNOREUNKNOWN)
+        if is_usable_browser_exe(path)
+            return path
     }
+
+    ; 2. Fall back to the registry: UserChoiceLatest (newer Windows 11) first, then legacy UserChoice.
+    url_assoc := "HKCU\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\"
+    for protocol in ["https", "http"] {
+        for key in [url_assoc protocol "\UserChoiceLatest\ProgId", url_assoc protocol "\UserChoice"] {
+            prog_id := ""
+            try prog_id := RegRead(key, "ProgId")
+            path := prog_id != "" ? exe_from_prog_id(prog_id) : ""
+            if is_usable_browser_exe(path)
+                return path
+        }
+    }
+
+    ; 3. Last resort: whatever opens .html files.
+    path := assoc_query_executable(".html", ASSOCF_INIT_IGNOREUNKNOWN)
+    return is_usable_browser_exe(path) ? path : ""
+}
+
+assoc_query_executable(assoc, flags := 0) {
+    ; Description: Returns the executable registered for a file extension or protocol (AssocQueryStringW, ASSOCSTR_EXECUTABLE = 2).
+    size := 0
+    try {
+        ; First call with a null buffer returns the required size in characters.
+        DllCall("shlwapi\AssocQueryStringW", "UInt", flags, "UInt", 2, "WStr", assoc, "Ptr", 0, "Ptr", 0, "UInt*", &size, "Int")
+        if (size = 0)
+            return ""
+        buf := Buffer(size * 2, 0)
+        if (DllCall("shlwapi\AssocQueryStringW", "UInt", flags, "UInt", 2, "WStr", assoc, "Ptr", 0, "Ptr", buf, "UInt*", &size, "Int") != 0)
+            return ""
+        return StrGet(buf, "UTF-16")
+    }
+    return ""
+}
+
+exe_from_prog_id(prog_id) {
+    ; Description: Extracts the executable path from HKCR\<ProgId>\shell\open\command, quoted or not.
+    command := ""
+    try command := RegRead("HKCR\" prog_id "\shell\open\command")
+    if RegExMatch(command, 'i)^\s*"([^"]+?\.exe)"', &m) || RegExMatch(command, 'i)^\s*(\S+?\.exe)', &m)
+        return m[1]
+    return ""
+}
+
+is_usable_browser_exe(path) {
+    ; Rejects empty results and the "Open with" picker Windows returns when no handler is set.
+    return path != "" && RegExMatch(path, "i)\.exe$") && !RegExMatch(path, "i)\\(OpenWith|rundll32)\.exe$") && FileExist(path)
 }
 
 
